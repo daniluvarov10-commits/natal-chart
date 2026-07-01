@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a0a1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Наталка">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="description" content="Натальная карта и синастрия — расчёт по дате, времени и месту рождения">
+  <title>Натальная карта</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="install-banner" class="install-banner hidden">
+    <div class="install-text">
+      <strong>Установить на телефон</strong>
+      <span>Работает как приложение, даже без интернета</span>
+    </div>
+    <div class="install-actions">
+      <button type="button" id="btn-install" class="btn-install">Установить</button>
+      <button type="button" id="btn-install-help" class="btn-install-ghost">Как?</button>
+      <button type="button" id="btn-install-close" class="btn-install-close" aria-label="Закрыть">✕</button>
+    </div>
+  </div>
+
+  <div id="install-modal" class="modal hidden">
+    <div class="modal-box">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Закрыть">✕</button>
+      <h3>Установка на телефон</h3>
+      <div class="install-steps">
+        <div class="step">
+          <span class="step-os">📱 iPhone (Safari)</span>
+          <ol>
+            <li>Откройте сайт в <strong>Safari</strong></li>
+            <li>Нажмите <strong>Поделиться</strong> (квадрат со стрелкой)</li>
+            <li>Выберите <strong>«На экран Домой»</strong></li>
+            <li>Нажмите <strong>Добавить</strong></li>
+          </ol>
+        </div>
+        <div class="step">
+          <span class="step-os">🤖 Android (Chrome)</span>
+          <ol>
+            <li>Откройте сайт в <strong>Chrome</strong></li>
+            <li>Нажмите <strong>⋮</strong> (меню)</li>
+            <li>Выберите <strong>«Установить приложение»</strong> или <strong>«Добавить на главный экран»</strong></li>
+          </ol>
+        </div>
+        <p class="step-note">⚠️ Нужен адрес вида <code>http://IP:8765</code> или HTTPS-сайт. Файл index.html напрямую не установится.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="stars"></div>
+  <header>
+    <h1>✦ Натальная карта</h1>
+    <p class="subtitle">Индивидуальный гороскоп рождения по дате, времени и месту</p>
+    <nav class="main-nav">
+      <button type="button" class="nav-btn active" data-mode="natal">Натальная карта</button>
+      <button type="button" class="nav-btn" data-mode="synastry">Синастрия</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- НАТАЛЬНАЯ КАРТА -->
+    <section class="card form-section" id="form-section">
+      <h2>Данные рождения</h2>
+      <form id="natal-form">
+        <div class="field">
+          <label for="name">Имя</label>
+          <input type="text" id="name" placeholder="Ваше имя" required>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="date">Дата рождения</label>
+            <input type="date" id="date" required>
+          </div>
+          <div class="field">
+            <label for="time">Время рождения</label>
+            <input type="time" id="time" value="12:00" required>
+            <small>Если неизвестно — оставьте 12:00</small>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field city-search-wrap">
+            <label for="city">Город</label>
+            <input type="text" id="city" placeholder="Начните вводить город..." value="Москва" required autocomplete="off">
+            <div id="city-dropdown" class="city-dropdown hidden"></div>
+            <small>Офлайн-база + онлайн-поиск (Open-Meteo)</small>
+          </div>
+          <div class="field">
+            <label for="country">Страна</label>
+            <input type="text" id="country" placeholder="Россия" value="Россия">
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="lat">Широта (°)</label>
+            <input type="number" id="lat" step="0.0001" value="55.7558" required>
+          </div>
+          <div class="field">
+            <label for="lon">Долгота (°)</label>
+            <input type="number" id="lon" step="0.0001" value="37.6173" required>
+          </div>
+          <div class="field">
+            <label for="tz">Часовой пояс (UTC)</label>
+            <select id="tz" data-tz-select></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="house-system">Система домов</label>
+          <select id="house-system">
+            <option value="placidus" selected>Плацидус</option>
+            <option value="koch">Кох</option>
+            <option value="campanus">Кампанус</option>
+            <option value="regiomontanus">Региомонтана</option>
+            <option value="equal">Равнодомная</option>
+            <option value="whole">Целознаковая</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary">Рассчитать натальную карту</button>
+      </form>
+    </section>
+
+    <section class="card results hidden" id="results">
+      <div class="results-header">
+        <h2 id="result-title">Натальная карта</h2>
+        <div class="header-actions">
+          <button type="button" class="btn-secondary" id="print-btn">🖨 Печать</button>
+          <button type="button" class="btn-secondary" id="back-btn">← Новый расчёт</button>
+        </div>
+      </div>
+
+      <nav class="tabs" id="result-tabs">
+        <button type="button" class="tab active" data-tab="chart">Космограмма</button>
+        <button type="button" class="tab" data-tab="data">Данные</button>
+        <button type="button" class="tab" data-tab="interp">Расшифровка</button>
+        <button type="button" class="tab" data-tab="calendar">Транзиты</button>
+      </nav>
+
+      <div class="tab-panel active" id="tab-chart">
+        <div class="chart-wrap">
+          <svg id="natal-wheel" viewBox="0 0 500 500" aria-label="Космограмма"></svg>
+        </div>
+        <div class="summary-grid" id="summary"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-data">
+        <h3>Планеты в знаках и домах</h3>
+        <div class="table-wrap">
+          <table id="planets-table">
+            <thead><tr><th>Планета</th><th>Знак</th><th>Градус</th><th>Дом</th><th>Ретро</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h3>Дома (куспиды)</h3>
+        <div class="houses-grid" id="houses-grid"></div>
+        <h3>Аспекты</h3>
+        <div class="table-wrap">
+          <table id="aspects-table">
+            <thead><tr><th>Планета 1</th><th>Аспект</th><th>Планета 2</th><th>Орбис</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-interp">
+        <h3>Расшифровка гороскопа</h3>
+        <div class="interpretation" id="interpretation"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-calendar">
+        <h3>Транзиты — 30 дней</h3>
+        <p class="hint">Положение планет и аспекты к вашей натальной карте</p>
+        <div class="table-wrap calendar-wrap">
+          <table id="calendar-table">
+            <thead>
+              <tr>
+                <th>Дата</th><th>☉</th><th>☽</th><th>☿</th><th>♀</th><th>♂</th>
+                <th>♃</th><th>♄</th><th>События</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- СИНАСТРИЯ -->
+    <section class="card form-section hidden" id="synastry-form-section">
+      <h2>Синастрия — совместимость</h2>
+      <form id="synastry-form">
+        <div class="person-block">
+          <h3 class="person-title person-a">♀ / ♂ Партнёр 1</h3>
+          <div class="field"><label for="name-a">Имя</label><input type="text" id="name-a" required placeholder="Имя"></div>
+          <div class="row">
+            <div class="field"><label for="date-a">Дата</label><input type="date" id="date-a" required></div>
+            <div class="field"><label for="time-a">Время</label><input type="time" id="time-a" value="12:00" required></div>
+          </div>
+          <div class="row">
+            <div class="field city-search-wrap">
+              <label for="city-a">Город</label>
+              <input type="text" id="city-a" value="Москва" required autocomplete="off">
+              <div id="city-dropdown-a" class="city-dropdown hidden"></div>
+            </div>
+            <div class="field"><label for="country-a">Страна</label><input type="text" id="country-a" value="Россия"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="lat-a">Широта</label><input type="number" id="lat-a" step="0.0001" value="55.7558" required></div>
+            <div class="field"><label for="lon-a">Долгота</label><input type="number" id="lon-a" step="0.0001" value="37.6173" required></div>
+            <div class="field"><label for="tz-a">UTC</label><select id="tz-a" data-tz-select></select></div>
+          </div>
+        </div>
+
+        <div class="person-block">
+          <h3 class="person-title person-b">♂ / ♀ Партнёр 2</h3>
+          <div class="field"><label for="name-b">Имя</label><input type="text" id="name-b" required placeholder="Имя"></div>
+          <div class="row">
+            <div class="field"><label for="date-b">Дата</label><input type="date" id="date-b" required></div>
+            <div class="field"><label for="time-b">Время</label><input type="time" id="time-b" value="12:00" required></div>
+          </div>
+          <div class="row">
+            <div class="field city-search-wrap">
+              <label for="city-b">Город</label>
+              <input type="text" id="city-b" value="Санкт-Петербург" required autocomplete="off">
+              <div id="city-dropdown-b" class="city-dropdown hidden"></div>
+            </div>
+            <div class="field"><label for="country-b">Страна</label><input type="text" id="country-b" value="Россия"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="lat-b">Широта</label><input type="number" id="lat-b" step="0.0001" value="59.9343" required></div>
+            <div class="field"><label for="lon-b">Долгота</label><input type="number" id="lon-b" step="0.0001" value="30.3351" required></div>
+            <div class="field"><label for="tz-b">UTC</label><select id="tz-b" data-tz-select></select></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Рассчитать совместимость</button>
+      </form>
+    </section>
+
+    <section class="card results hidden" id="synastry-results">
+      <div class="results-header">
+        <h2 id="synastry-title">Синастрия</h2>
+        <div class="header-actions">
+          <button type="button" class="btn-secondary" id="synastry-print-btn">🖨 Печать</button>
+          <button type="button" class="btn-secondary" id="synastry-back-btn">← Новый расчёт</button>
+        </div>
+      </div>
+
+      <div class="score-ring" id="synastry-score"></div>
+
+      <div class="synastry-charts">
+        <div class="mini-chart">
+          <h4 id="syn-name-a"></h4>
+          <svg id="wheel-a" viewBox="0 0 500 500"></svg>
+        </div>
+        <div class="synastry-aspects-icon">💞</div>
+        <div class="mini-chart">
+          <h4 id="syn-name-b"></h4>
+          <svg id="wheel-b" viewBox="0 0 500 500"></svg>
+        </div>
+      </div>
+
+      <h3>Межличностные аспекты</h3>
+      <div class="table-wrap">
+        <table id="synastry-aspects-table">
+          <thead><tr><th>Партнёр 1</th><th>Аспект</th><th>Партнёр 2</th><th>Орбис</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3>Расшифровка совместимости</h3>
+      <div class="interpretation" id="synastry-interpretation"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Расчёт основан на астрономических алгоритмах. Онлайн-поиск городов: Open-Meteo Geocoding.</p>
+  </footer>
+
+  <script src="js/ephemeris.js"></script>
+  <script src="js/houses.js"></script>
+  <script src="js/cities.js"></script>
+  <script src="js/transits.js"></script>
+  <script src="js/interpretations.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/install.js"></script>
+</body>
+</html>
